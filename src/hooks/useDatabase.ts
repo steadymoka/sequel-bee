@@ -2,7 +2,7 @@
 
 import { invoke } from '@tauri-apps/api/core'
 import type {
-  ConnectionConfig,
+  Connection,
   TestConnectionResult,
   DatabaseInfo,
   TableInfo,
@@ -11,15 +11,12 @@ import type {
 } from '@/types'
 
 export function useDatabase() {
-  const testConnection = async (
-    config: ConnectionConfig,
-    password: string
-  ): Promise<TestConnectionResult> => {
-    return invoke<TestConnectionResult>('test_connection', { config, password })
+  const testConnection = async (config: Omit<Connection, 'id'>): Promise<TestConnectionResult> => {
+    return invoke<TestConnectionResult>('test_connection', { config })
   }
 
-  const connect = async (config: ConnectionConfig, password: string): Promise<void> => {
-    return invoke('connect', { config, password })
+  const connect = async (config: Connection): Promise<void> => {
+    return invoke('connect', { config })
   }
 
   const disconnect = async (connectionId: string): Promise<void> => {

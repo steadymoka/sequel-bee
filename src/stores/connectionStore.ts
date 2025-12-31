@@ -2,26 +2,30 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { SavedConnection, ConnectionFolder } from '@/types'
+import type { Connection, ConnectionFolder } from '@/types'
 
 interface ConnectionState {
   // Saved connections
-  connections: SavedConnection[]
+  connections: Connection[]
   folders: ConnectionFolder[]
 
   // Actions
-  addConnection: (connection: SavedConnection) => void
-  updateConnection: (id: string, updates: Partial<SavedConnection>) => void
+  addConnection: (connection: Omit<Connection, 'id'>) => Connection
+  updateConnection: (id: string, updates: Partial<Connection>) => void
   removeConnection: (id: string) => void
+  duplicateConnection: (id: string) => void
+  moveToFolder: (connectionId: string, folderId: string | undefined) => void
 
-  addFolder: (folder: ConnectionFolder) => void
+  addFolder: (name: string) => ConnectionFolder
   updateFolder: (id: string, updates: Partial<ConnectionFolder>) => void
   removeFolder: (id: string) => void
 
   // Helpers
-  getConnection: (id: string) => SavedConnection | undefined
-  getConnectionsByFolder: (folderId: string | null) => SavedConnection[]
+  getConnection: (id: string) => Connection | undefined
+  getConnectionsByFolder: (folderId: string | null) => Connection[]
 }
+
+const generateId = () => crypto.randomUUID()
 
 export const useConnectionStore = create<ConnectionState>()(
   persist(
@@ -29,10 +33,18 @@ export const useConnectionStore = create<ConnectionState>()(
       connections: [],
       folders: [],
 
-      addConnection: (connection) =>
+      addConnection: (connection) => {
+        const newConnection: Connection = {
+          ...connection,
+          id: generateId(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }
         set((state) => ({
-          connections: [...state.connections, connection],
-        })),
+          connections: [...state.connections, newConnection],
+        }))
+        return newConnection
+      },
 
       updateConnection: (id, updates) =>
         set((state) => ({
@@ -46,10 +58,40 @@ export const useConnectionStore = create<ConnectionState>()(
           connections: state.connections.filter((c) => c.id !== id),
         })),
 
-      addFolder: (folder) =>
+      duplicateConnection: (id) => {
+        const connection = get().connections.find((c) => c.id === id)
+        if (connection) {
+          const duplicated: Connection = {
+            ...connection,
+            id: generateId(),
+            name: `${connection.name} (Copy)`,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }
+          set((state) => ({
+            connections: [...state.connections, duplicated],
+          }))
+        }
+      },
+
+      moveToFolder: (connectionId, folderId) =>
         set((state) => ({
-          folders: [...state.folders, folder],
+          connections: state.connections.map((c) =>
+            c.id === connectionId ? { ...c, folderId, updatedAt: new Date().toISOString() } : c
+          ),
         })),
+
+      addFolder: (name) => {
+        const newFolder: ConnectionFolder = {
+          id: generateId(),
+          name,
+          order: get().folders.length,
+        }
+        set((state) => ({
+          folders: [...state.folders, newFolder],
+        }))
+        return newFolder
+      },
 
       updateFolder: (id, updates) =>
         set((state) => ({

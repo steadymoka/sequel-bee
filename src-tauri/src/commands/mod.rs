@@ -20,12 +20,11 @@ pub fn greet(name: &str) -> String {
 #[tauri::command]
 pub async fn test_connection(
     config: ConnectionConfig,
-    password: String,
     state: State<'_, AppState>,
 ) -> Result<TestConnectionResult, AppError> {
     state
         .connection_manager
-        .test_connection(&config, &password)
+        .test_connection(&config)
         .await
 }
 
@@ -33,12 +32,11 @@ pub async fn test_connection(
 #[tauri::command]
 pub async fn connect(
     config: ConnectionConfig,
-    password: String,
     state: State<'_, AppState>,
 ) -> Result<(), AppError> {
     state
         .connection_manager
-        .connect(&config, &password)
+        .connect(&config)
         .await
 }
 

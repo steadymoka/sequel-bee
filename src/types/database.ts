@@ -1,23 +1,34 @@
 // Database types matching Rust backend
 
-export interface ConnectionConfig {
+export interface SSHConfig {
+  host: string
+  port: number
+  username: string
+  password?: string
+  privateKeyPath?: string
+}
+
+export interface Connection {
   id: string
   name: string
   host: string
   port: number
   username: string
+  password?: string
   database?: string
-  sshEnabled: boolean
-  sshConfig?: SshConfig
+  color?: string
+  folderId?: string
+  sshConfig?: SSHConfig
+  useSSL?: boolean
+  connectionTimeout?: number
+  createdAt?: string
+  updatedAt?: string
+  lastConnectedAt?: string
 }
 
-export interface SshConfig {
-  host: string
-  port: number
-  username: string
-  authMethod: 'password' | 'key'
-  privateKeyPath?: string
-}
+// Alias for backward compatibility
+export type ConnectionConfig = Connection
+export type SshConfig = SSHConfig
 
 export interface DatabaseInfo {
   name: string
@@ -85,16 +96,18 @@ export interface TestConnectionResult {
   serverVersion?: string
 }
 
-// Connection with saved metadata (stored locally)
-export interface SavedConnection extends ConnectionConfig {
-  color?: ConnectionColor
-  folderId?: string
-  createdAt: string
-  updatedAt: string
-  lastConnectedAt?: string
-}
+// Connection with saved metadata (stored locally) - alias for Connection
+export type SavedConnection = Connection
 
-export type ConnectionColor = 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'gray'
+export type ConnectionColor =
+  | 'red'
+  | 'orange'
+  | 'yellow'
+  | 'green'
+  | 'blue'
+  | 'purple'
+  | 'pink'
+  | 'gray'
 
 export interface ConnectionFolder {
   id: string

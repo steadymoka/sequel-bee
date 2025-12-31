@@ -2,34 +2,43 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Connection configuration for MySQL
+/// Connection configuration for MySQL (matches frontend Connection type)
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ConnectionConfig {
-    pub id: String,
+    #[serde(default)]
+    pub id: Option<String>,
     pub name: String,
     pub host: String,
     pub port: u16,
     pub username: String,
+    #[serde(default)]
+    pub password: Option<String>,
+    #[serde(default)]
     pub database: Option<String>,
-    pub ssh_enabled: bool,
+    #[serde(default)]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub folder_id: Option<String>,
+    #[serde(default)]
     pub ssh_config: Option<SshConfig>,
+    #[serde(default)]
+    pub use_ssl: Option<bool>,
+    #[serde(default)]
+    pub connection_timeout: Option<u32>,
 }
 
 /// SSH tunnel configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SshConfig {
     pub host: String,
     pub port: u16,
     pub username: String,
-    pub auth_method: SshAuthMethod,
+    #[serde(default)]
+    pub password: Option<String>,
+    #[serde(default)]
     pub private_key_path: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SshAuthMethod {
-    Password,
-    Key,
 }
 
 /// Database info

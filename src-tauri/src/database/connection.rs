@@ -23,22 +23,23 @@ impl ConnectionManager {
     }
 
     /// Connect to a MySQL database
-    pub async fn connect(
-        &self,
-        config: &ConnectionConfig,
-        password: &str,
-    ) -> Result<(), AppError> {
-        let connection_string = self.build_connection_string(config, password);
+    pub async fn connect(&self, config: &ConnectionConfig) -> Result<(), AppError> {
+        let connection_string = self.build_connection_string(config);
+        let timeout = config.connection_timeout.unwrap_or(30) as u64;
 
         let pool = MySqlPoolOptions::new()
             .max_connections(5)
-            .acquire_timeout(Duration::from_secs(30))
+            .acquire_timeout(Duration::from_secs(timeout))
             .connect(&connection_string)
             .await
             .map_err(|e| AppError::ConnectionFailed(e.to_string()))?;
 
+        let connection_id = config
+            .id
+            .clone()
+            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
         let mut pools = self.pools.write().await;
-        pools.insert(config.id.clone(), pool);
+        pools.insert(connection_id, pool);
 
         Ok(())
     }
@@ -47,9 +48,8 @@ impl ConnectionManager {
     pub async fn test_connection(
         &self,
         config: &ConnectionConfig,
-        password: &str,
     ) -> Result<TestConnectionResult, AppError> {
-        let connection_string = self.build_connection_string(config, password);
+        let connection_string = self.build_connection_string(config);
         let start = Instant::now();
 
         match MySqlPoolOptions::new()
@@ -362,11 +362,16 @@ impl ConnectionManager {
     }
 
     /// Build MySQL connection string
-    fn build_connection_string(&self, config: &ConnectionConfig, password: &str) -> String {
+    fn build_connection_string(&self, config: &ConnectionConfig) -> String {
         let database = config.database.as_deref().unwrap_or("mysql");
+        let password = config.password.as_deref().unwrap_or("");
+
+        // URL encode the password to handle special characters
+        let encoded_password = urlencoding::encode(password);
+
         format!(
             "mysql://{}:{}@{}:{}/{}",
-            config.username, password, config.host, config.port, database
+            config.username, encoded_password, config.host, config.port, database
         )
     }
 }
