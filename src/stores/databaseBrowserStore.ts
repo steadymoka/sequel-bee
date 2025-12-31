@@ -47,7 +47,7 @@ interface DatabaseBrowserState {
   filters: Filter[]
 
   // Active tab
-  activeTab: 'structure' | 'contents'
+  activeTab: 'structure' | 'contents' | 'query'
 
   // Actions
   setConnectionId: (id: string | null) => void
@@ -58,7 +58,7 @@ interface DatabaseBrowserState {
   loadTableStructure: () => Promise<void>
   loadTableData: () => Promise<void>
   setTableSearchQuery: (query: string) => void
-  setActiveTab: (tab: 'structure' | 'contents') => void
+  setActiveTab: (tab: 'structure' | 'contents' | 'query') => void
   setPage: (page: number) => void
   setPageSize: (size: number) => void
   setSort: (column: string | null, direction: 'asc' | 'desc') => void

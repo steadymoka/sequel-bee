@@ -1,4 +1,6 @@
 export { useAppStore } from './appStore'
 export { useConnectionStore } from './connectionStore'
 export { useDatabaseBrowserStore } from './databaseBrowserStore'
+export { useQueryEditorStore } from './queryEditorStore'
 export type { Filter, TableData } from './databaseBrowserStore'
+export type { QueryTab, QueryHistoryItem } from './queryEditorStore'
