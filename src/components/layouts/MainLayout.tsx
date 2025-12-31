@@ -1,6 +1,7 @@
 // Main layout component
 
 import { ReactNode, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Header } from './Header'
 import { Sidebar } from './Sidebar'
 import { ConnectionFormModal } from '@/features/connections'
@@ -13,6 +14,7 @@ interface MainLayoutProps {
 }
 
 export function MainLayout({ children }: MainLayoutProps) {
+  const navigate = useNavigate()
   const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false)
   const [editingConnection, setEditingConnection] = useState<Connection | null>(null)
 
@@ -34,6 +36,7 @@ export function MainLayout({ children }: MainLayoutProps) {
     try {
       await connect(connection)
       setActiveConnectionId(connection.id)
+      navigate(`/connection/${connection.id}`)
     } catch (error) {
       console.error('Failed to connect:', error)
       // TODO: Show error toast

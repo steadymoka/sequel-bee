@@ -107,3 +107,18 @@ pub async fn execute_query(
         .execute_query(&connection_id, &database, &sql)
         .await
 }
+
+/// Get table data with pagination and filtering
+#[tauri::command]
+pub async fn get_table_data(
+    connection_id: String,
+    database: String,
+    table: String,
+    options: QueryOptions,
+    state: State<'_, AppState>,
+) -> Result<TableDataResult, AppError> {
+    state
+        .connection_manager
+        .get_table_data(&connection_id, &database, &table, &options)
+        .await
+}

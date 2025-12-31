@@ -35,6 +35,7 @@ pub fn run() {
             get_tables,
             get_table_structure,
             execute_query,
+            get_table_data,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

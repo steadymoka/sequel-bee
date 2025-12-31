@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { MainLayout } from '@/components/layouts'
-import { WelcomePage } from '@/pages'
+import { WelcomePage, DatabaseBrowserPage } from '@/pages'
 import { useTheme } from '@/hooks'
 
 function AppContent() {
@@ -11,6 +11,7 @@ function AppContent() {
     <MainLayout>
       <Routes>
         <Route path="/" element={<WelcomePage />} />
+        <Route path="/connection/:connectionId" element={<DatabaseBrowserPage />} />
       </Routes>
     </MainLayout>
   )

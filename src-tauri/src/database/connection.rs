@@ -352,6 +352,146 @@ impl ConnectionManager {
         })
     }
 
+    /// Get table data with pagination and filtering
+    pub async fn get_table_data(
+        &self,
+        connection_id: &str,
+        database: &str,
+        table: &str,
+        options: &QueryOptions,
+    ) -> Result<TableDataResult, AppError> {
+        let pool = self.get_pool(connection_id).await?;
+
+        // Switch to the specified database
+        sqlx::query(&format!("USE `{}`", database))
+            .execute(&pool)
+            .await?;
+
+        // Build WHERE clause from filters
+        let where_clause = self.build_where_clause(&options.filters);
+
+        // Get total count
+        let count_sql = format!(
+            "SELECT COUNT(*) as count FROM `{}`{}",
+            table,
+            if where_clause.is_empty() {
+                String::new()
+            } else {
+                format!(" WHERE {}", where_clause)
+            }
+        );
+
+        let total_count: i64 = sqlx::query_scalar(&count_sql)
+            .fetch_one(&pool)
+            .await
+            .unwrap_or(0);
+
+        // Build ORDER BY clause
+        let order_clause = match (&options.sort_column, &options.sort_direction) {
+            (Some(col), Some(dir)) => format!(" ORDER BY `{}` {}", col, dir.to_uppercase()),
+            (Some(col), None) => format!(" ORDER BY `{}` ASC", col),
+            _ => String::new(),
+        };
+
+        // Build LIMIT clause
+        let offset = (options.page.saturating_sub(1)) * options.page_size;
+        let limit_clause = format!(" LIMIT {} OFFSET {}", options.page_size, offset);
+
+        // Build final query
+        let sql = format!(
+            "SELECT * FROM `{}`{}{}{}",
+            table,
+            if where_clause.is_empty() {
+                String::new()
+            } else {
+                format!(" WHERE {}", where_clause)
+            },
+            order_clause,
+            limit_clause
+        );
+
+        // Execute query
+        let rows = sqlx::query(&sql).fetch_all(&pool).await?;
+
+        // Extract column info and data
+        let (columns, data) = if rows.is_empty() {
+            (vec![], vec![])
+        } else {
+            let cols: Vec<QueryColumn> = rows[0]
+                .columns()
+                .iter()
+                .map(|c| QueryColumn {
+                    name: c.name().to_string(),
+                    data_type: format!("{:?}", c.type_info()),
+                })
+                .collect();
+
+            let data: Vec<Vec<serde_json::Value>> = rows
+                .iter()
+                .map(|row| {
+                    (0..row.columns().len())
+                        .map(|i| {
+                            if let Ok(v) = row.try_get::<Option<String>, _>(i) {
+                                v.map(serde_json::Value::String)
+                                    .unwrap_or(serde_json::Value::Null)
+                            } else if let Ok(v) = row.try_get::<Option<i64>, _>(i) {
+                                v.map(|n| serde_json::Value::Number(n.into()))
+                                    .unwrap_or(serde_json::Value::Null)
+                            } else if let Ok(v) = row.try_get::<Option<f64>, _>(i) {
+                                v.and_then(|n| serde_json::Number::from_f64(n))
+                                    .map(serde_json::Value::Number)
+                                    .unwrap_or(serde_json::Value::Null)
+                            } else if let Ok(v) = row.try_get::<Option<bool>, _>(i) {
+                                v.map(serde_json::Value::Bool)
+                                    .unwrap_or(serde_json::Value::Null)
+                            } else {
+                                serde_json::Value::Null
+                            }
+                        })
+                        .collect()
+                })
+                .collect();
+
+            (cols, data)
+        };
+
+        Ok(TableDataResult {
+            columns,
+            rows: data,
+            total_count: total_count as u64,
+            page: options.page,
+            page_size: options.page_size,
+        })
+    }
+
+    /// Build WHERE clause from filters
+    fn build_where_clause(&self, filters: &[Filter]) -> String {
+        if filters.is_empty() {
+            return String::new();
+        }
+
+        let conditions: Vec<String> = filters
+            .iter()
+            .filter_map(|f| {
+                let col = format!("`{}`", f.column);
+                match f.operator.as_str() {
+                    "eq" => Some(format!("{} = '{}'", col, f.value.replace('\'', "\\'"))),
+                    "neq" => Some(format!("{} != '{}'", col, f.value.replace('\'', "\\'"))),
+                    "gt" => Some(format!("{} > '{}'", col, f.value.replace('\'', "\\'"))),
+                    "lt" => Some(format!("{} < '{}'", col, f.value.replace('\'', "\\'"))),
+                    "gte" => Some(format!("{} >= '{}'", col, f.value.replace('\'', "\\'"))),
+                    "lte" => Some(format!("{} <= '{}'", col, f.value.replace('\'', "\\'"))),
+                    "like" => Some(format!("{} LIKE '%{}%'", col, f.value.replace('\'', "\\'"))),
+                    "is_null" => Some(format!("{} IS NULL", col)),
+                    "is_not_null" => Some(format!("{} IS NOT NULL", col)),
+                    _ => None,
+                }
+            })
+            .collect();
+
+        conditions.join(" AND ")
+    }
+
     /// Get pool for a connection
     async fn get_pool(&self, connection_id: &str) -> Result<MySqlPool, AppError> {
         let pools = self.pools.read().await;

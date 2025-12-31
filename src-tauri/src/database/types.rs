@@ -123,3 +123,33 @@ pub struct TestConnectionResult {
     pub latency_ms: Option<u64>,
     pub server_version: Option<String>,
 }
+
+/// Query options for table data retrieval
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueryOptions {
+    pub page: u32,
+    pub page_size: u32,
+    pub sort_column: Option<String>,
+    pub sort_direction: Option<String>,
+    pub filters: Vec<Filter>,
+}
+
+/// Filter for table data queries
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Filter {
+    pub column: String,
+    pub operator: String,
+    pub value: String,
+}
+
+/// Table data result with pagination info
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableDataResult {
+    pub columns: Vec<QueryColumn>,
+    pub rows: Vec<Vec<serde_json::Value>>,
+    pub total_count: u64,
+    pub page: u32,
+    pub page_size: u32,
+}
