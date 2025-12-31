@@ -1,0 +1,62 @@
+[package]
+name = "sequel-bee"
+version = "0.1.0"
+description = "MySQL Client for macOS"
+authors = ["moka-a"]
+license = "MIT"
+repository = "https://github.com/moka-a/sequel-bee"
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "sequel_bee_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Tauri
+tauri = { version = "2", features = ["macos-private-api"] }
+tauri-plugin-store = "2"
+tauri-plugin-log = "2"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Async Runtime
+tokio = { version = "1", features = ["full"] }
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio", "mysql"] }
+
+# SSH
+ssh2 = "0.9"
+
+# Security
+keyring = "3"
+secrecy = "0.10"
+
+# Error Handling
+thiserror = "2"
+anyhow = "1"
+
+# HTTP Client (for AI API)
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+log = "0.4"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
