@@ -1,11 +1,26 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { MainLayout } from '@/components/layouts'
+import { WelcomePage } from '@/pages'
+import { useTheme } from '@/hooks'
+
+function AppContent() {
+  // Initialize theme
+  useTheme()
+
+  return (
+    <MainLayout>
+      <Routes>
+        <Route path="/" element={<WelcomePage />} />
+      </Routes>
+    </MainLayout>
+  )
+}
+
 function App() {
   return (
-    <div className="flex h-screen items-center justify-center bg-background text-foreground">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold">Sequel Bee</h1>
-        <p className="mt-2 text-muted-foreground">MySQL Client for macOS</p>
-      </div>
-    </div>
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
   )
 }
 
